@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le QG du trio // Accès Privé</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root{
+  --ink:#fff;
+  --card:rgba(255,255,255,.16);
+  --me:rgba(10,132,255,.78);
+  --bg:rgba(255,255,255,.18);
+  --hot:#fff;
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  color:var(--ink);
+  font:16px/1.4 "Bricolage Grotesque",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  display:flex;
+  flex-direction:column;
+  background:radial-gradient(90% 60% at 10% 15%,#ff7a59 0,transparent 70%),
+             radial-gradient(80% 70% at 95% 30%,#b14cff 0,transparent 70%),
+             radial-gradient(100% 70% at 25% 100%,#00b3c7 0,transparent 70%),
+             radial-gradient(90% 60% at 90% 95%,#ff3f8e 0,transparent 65%),#1b2a78;
+  background-attachment:fixed;
+  position:relative;
+}
+
+/* Grille Futuriste & Canvas VFX */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size:42px 42px;
+  mask-image:radial-gradient(ellipse at center, black 45%, transparent 90%);
+  pointer-events:none;
+  z-index:0;
+  animation:gridDrift 25s linear infinite;
+}
+@keyframes gridDrift{from{background-position:0 0}to{background-position:42px 42px}}
+#vfx{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+header,#list,footer,#stage{width:100%;max-width:720px;margin-inline:auto;position:relative;z-index:2}
+header,footer{padding:12px 14px}
+header,footer,.m,.modal-box{
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.26);
+  backdrop-filter:blur(26px) saturate(175%);
+  -webkit-backdrop-filter:blur(26px) saturate(175%);
+}
+header{
+  border-radius:0 0 26px 26px;
+  box-shadow:0 10px 35px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.35);
+  overflow:hidden;
+}
+header::after{
+  content:"";
+  position:absolute;
+  top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);
+  transform:skewX(-25deg);
+  animation:holoSweep 7s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes holoSweep{0%,65%{left:-100%}100%{left:200%}}
+
+footer{border-radius:26px 26px 0 0;box-shadow:0 -10px 35px rgba(0,0,0,.25)}
+
+.top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{
+  margin:0;
+  font-size:1.45rem;
+  font-weight:800;
+  letter-spacing:-0.02em;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  text-shadow:0 0 18px rgba(255,255,255,.45);
+}
+.pulse-dot{
+  width:9px;height:9px;border-radius:50%;
+  background:#00ffaa;
+  box-shadow:0 0 10px #00ffaa, 0 0 20px #00ffaa;
+  display:inline-block;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
+
+.online-pills{display:flex;gap:5px;font-size:.78rem}
+.pill{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);opacity:.55;transition:all .25s}
+.pill.active{opacity:1;background:rgba(0,255,170,.22);border-color:#00ffaa;box-shadow:0 0 12px rgba(0,255,170,.35)}
+
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+button,input{
+  font:inherit;
+  color:inherit;
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:99px;
+  padding:6px 12px;
+  transition:all .18s cubic-bezier(.2,.8,.2,1);
+}
+button{cursor:pointer;position:relative;overflow:hidden}
+button:hover{
+  background:rgba(255,255,255,.28);
+  border-color:rgba(255,255,255,.65);
+  box-shadow:0 0 16px rgba(255,255,255,.25);
+  transform:translateY(-1px);
+}
+button:active{transform:scale(.95)}
+button.on{background:rgba(255,255,255,.42);border-color:#fff;box-shadow:0 0 15px rgba(255,255,255,.4)}
+input:focus{outline:none;border-color:#fff;background:rgba(255,255,255,.24);box-shadow:0 0 18px rgba(255,255,255,.25)}
+input::placeholder{color:rgba(255,255,255,.72)}
+.send{background:#fff;color:#1b2a78;font-weight:800;border-color:#fff}
+.send:hover{background:#f0f6ff;box-shadow:0 0 20px rgba(255,255,255,.65)}
+
+#list{
+  flex:1;
+  overflow-y:auto;
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-height:0;
+  text-shadow:0 1px 2px rgba(0,0,0,.35);
+  scroll-behavior:smooth;
+}
+#list>*{flex-shrink:0}
+
+.m{
+  border-radius:22px;
+  padding:10px 14px;
+  align-self:flex-start;
+  max-width:85%;
+  overflow-wrap:anywhere;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+  animation:msgPop .28s cubic-bezier(.16,1,.3,1);
+  border-left:3px solid rgba(255,255,255,.5);
+}
+@keyframes msgPop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.m.me{background:var(--me);align-self:flex-end;border-left:1px solid rgba(255,255,255,.26);border-right:3px solid #7dd3fc}
+.m.special{border:1px solid rgba(255,255,255,.6);box-shadow:0 0 24px rgba(255,255,255,.22), inset 0 0 18px rgba(255,255,255,.12)}
+.m small{display:block;font-weight:800;opacity:.85;margin-bottom:3px;font-size:.78rem;letter-spacing:.02em}
+.m .r{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.m .r button{padding:3px 10px;font-size:.84rem;background:var(--bg)}
+
+form{display:flex;gap:6px}
+#txt{flex:1;min-width:0}
+
+/* Zone Appels WebRTC Maison */
+#stage{
+  padding:12px;
+  text-align:center;
+  max-height:55%;
+  overflow:auto;
+  flex-shrink:0;
+  background:rgba(15,23,66,.62);
+  border-bottom:1px solid rgba(255,255,255,.25);
+  backdrop-filter:blur(20px);
+}
+#vids{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:8px}
+.vid-wrap{position:relative;width:min(46%,270px);aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:2px solid rgba(255,255,255,.4);box-shadow:0 0 20px rgba(0,229,255,.25);background:#0007}
+.vid-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.vid-tag{position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:800}
+.call-controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+
+/* Toast Notification Visuelle interne */
+#toast-box{
+  position:fixed;
+  top:14px;
+  right:14px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  z-index:70;
+  pointer-events:none;
+  max-width:310px;
+}
+.toast{
+  background:rgba(20,28,78,.92);
+  border:1px solid rgba(255,255,255,.55);
+  backdrop-filter:blur(18px);
+  padding:10px 14px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45), 0 0 20px rgba(0,229,255,.35);
+  font-size:.88rem;
+  animation:toastIn .25s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* Modales & Sas de sécurité */
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(10,15,45,.78);
+  backdrop-filter:blur(18px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  z-index:50;
+  animation:fadeIn .2s ease;
+}
+.modal[hidden]{display:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{
+  width:100%;
+  max-width:410px;
+  border-radius:26px;
+  padding:22px;
+  box-shadow:0 20px 50px rgba(0,0,0,.5), 0 0 35px rgba(255,255,255,.18);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.modal-box h2{margin:0;font-size:1.3rem;font-weight:800;text-align:center}
+.modal-box input{width:100%;border-radius:14px;padding:10px 14px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+.user-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.user-btn{padding:12px 6px;border-radius:16px;font-weight:800;text-align:center}
+.user-btn.selected{background:#fff;color:#1b2a78;box-shadow:0 0 20px rgba(255,255,255,.65)}
+.pin-input{text-align:center;font-size:1.5rem;letter-spacing:.45em;font-weight:800}
+.err-txt{color:#ff9eb5;font-size:.85rem;text-align:center;min-height:1.2em;margin:0}
+
+.roulette-display{
+  font-size:1.8rem;
+  font-weight:800;
+  text-align:center;
+  padding:22px 12px;
+  border-radius:18px;
+  background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.35);
+  text-shadow:0 0 16px #fff;
+}
+</style>
+</head>
+<body>
+
+<canvas id="vfx"></canvas>
+<div id="toast-box"></div>
+
+<!-- Sas d'authentification (IP + Code PIN 4 chiffres) -->
+<div id="auth-modal" class="modal">
+  <div class="modal-box">
+    <h2>🛡️ Accès au QG du trio</h2>
+    <p id="ip-status" style="margin:0;font-size:.84rem;text-align:center;opacity:.85">Vérification de l’adresse IP…</p>
+    <div class="user-grid" id="user-choices">
+      <button type="button" class="user-btn" data-u="Tom">Tom</button>
+      <button type="button" class="user-btn" data-u="Mila">Mila</button>
+      <button type="button" class="user-btn" data-u="Helene">Helene</button>
+    </div>
+    <input id="pin-code" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="Code secret à 4 chiffres">
+    <p class="err-txt" id="auth-err"></p>
+    <button type="button" id="auth-submit" class="send" style="width:100%;padding:11px">Déverrouiller le QG</button>
+  </div>
+</div>
+
+<header>
+  <div class="top-bar">
+    <h1><span class="pulse-dot"></span> Le QG du trio</h1>
+    <div class="online-pills">
+      <span class="pill" id="pill-Tom">Tom</span>
+      <span class="pill" id="pill-Mila">Mila</span>
+      <span class="pill" id="pill-Helene">Helene</span>
+    </div>
+  </div>
+  <nav>
+    <button id="dispo">🙋 Dispo ce soir ?</button>
+    <button id="audio">📞 Audio</button>
+    <button id="video">📹 Vidéo</button>
+    <button id="poll">📊 Sondage</button>
+    <button id="wheel">🎡 Qui s’y colle ?</button>
+    <button id="gage">🎲 Gage</button>
+    <button id="pins">🏛️ Phrases cultes</button>
+    <button id="notif">🔔 Activer Notifs</button>
+    <button id="test-notif" title="Simuler un message reçu d'un ami">⚡ Simuler msg</button>
+    <button id="logout" title="Verrouiller / Changer de compte">🔒</button>
+  </nav>
+</header>
+
+<section id="stage" hidden>
+  <div id="vids"></div>
+  <p id="cs" role="status" style="margin:4px 0 8px;font-weight:800;font-size:.9rem"></p>
+  <div class="call-controls">
+    <button id="mic">🎙️ Couper le micro</button>
+    <button id="echo-test">🧪 Tester seul (Écho)</button>
+    <button id="hang">📵 Raccrocher</button>
+  </div>
+</section>
+
+<div id="list" aria-live="polite"></div>
+
+<footer>
+  <form id="f">
+    <input id="txt" maxlength="500" placeholder="Écris un truc au trio…" aria-label="Message" autocomplete="off">
+    <button class="send">Envoyer</button>
+  </form>
+</footer>
+
+<!-- Modale Sondage Simplifié -->
+<div id="poll-modal" class="modal" hidden>
+  <div class="modal-box">
+    <h2>📊 Nouveau sondage</h2>
+    <input id="poll-q" maxlength="100" placeholder="Ta question (ex: On fait quoi ce soir ?)">
+    <div id="poll-opts" style="display:flex;flex-direction:column;gap:6px">
+      <input class="p-opt" maxlength="50" placeholder="Choix 1">
+      <input class="p-opt" maxlength="50" placeholder="Choix 2">
+    </div>
+    <button type="button" id="add-opt" style="align-self:flex-start;font-size:.85rem">+ Ajouter un choix</button>
+    <div class="modal-actions">
+      <button type="button" id="close-poll">Annuler</button>
+      <button type="button" id="send-poll" class="send">Lancer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale Roue VFX -->
+<div id="wheel-modal" class="modal" hidden>
+  <div class="modal-box">
+    <h2>🎡 Tirage au sort : Tom, Mila ou Helene</h2>
+    <div class="roulette-display" id="roulette-txt">Prêt...</div>
+    <div class="modal-actions">
+      <button type="button" id="close-wheel">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ==================== CONFIGURATION PRIVÉE DU TRIO ==================== */
+const TRIO_USERS = {
+  Tom: '4829',
+  Mila: '7391',
+  Helene: '1564'
+};
+const ROOM_TOPIC = 'qg-trio-prive-tom-mila-helene-9941';
+const STORAGE_KEY = 'qg_trio_msgs_private_v1';
+const AUTH_KEY = 'qg_trio_trusted_device_v1';
+
+let me = '';
+let currentIP = '';
+let selectedUser = '';
+let msgs = [];
+let pinsOnly = false;
+let unreadCount = 0;
+let audioCtx;
+let swReg = null;
+
+try { msgs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { msgs = []; }
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs.slice(-150))); } catch (e) {} }
+
+/* ==================== SERVICE WORKER INTERNE (POUR NOTIFS FIABLES) ==================== */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const swCode = `
+    self.addEventListener('notificationclick', event => {
+      event.notification.close();
+      event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+          for (const client of list) {
+            if ('focus' in client) return client.focus();
+          }
+          if (clients.openWindow) return clients.openWindow('./');
+        })
+      );
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).then(reg => { swReg = reg; }).catch(() => {});
+}
+
+/* ==================== 1. RECONNAISSANCE IP + AUTHENTIFICATION PIN ==================== */
+async function detectIP() {
+  try {
+    const res = await fetch('https://ipify.org');
+    const data = await res.json();
+    return data.ip || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function unlockApp(user) {
+  me = user;
+  $('auth-modal').hidden = true;
+  $('logout').textContent = '🔒 ' + me;
+  $('pill-' + me)?.classList.add('active');
+  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 50);
+  render(true);
+  connectSignaling();
+}
+
+(async function initAuth() {
+  currentIP = await detectIP();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) {}
+
+  if (saved && TRIO_USERS[saved.user] && saved.ip && saved.ip === currentIP) {
+    unlockApp(saved.user);
+    return;
+  }
+
+  $('ip-status').textContent = currentIP
+    ? `IP non reconnue (${currentIP}) — Identifie-toi :`
+    : 'Nouvel appareil détecté — Identifie-toi :';
+})();
+
+document.querySelectorAll('.user-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedUser = btn.dataset.u;
+    $('auth-err').textContent = '';
+    $('pin-code').focus();
+  };
+});
+
+function tryLogin() {
+  const code = $('pin-code').value.trim();
+  if (!selectedUser) {
+    $('auth-err').textContent = 'Choisis d’abord Tom, Mila ou Helene.';
+    return;
+  }
+  if (TRIO_USERS[selectedUser] !== code) {
+    $('auth-err').textContent = 'Code incorrect. Accès refusé.';
+    $('pin-code').value = '';
+    return;
+  }
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ user: selectedUser, ip: currentIP }));
+  } catch (e) {}
+  unlockApp(selectedUser);
+}
+
+$('auth-submit').onclick = tryLogin;
+$('pin-code').onkeydown = e => { if (e.key === 'Enter') tryLogin(); };
+$('logout').onclick = () => {
+  localStorage.removeItem(AUTH_KEY);
+  location.reload();
+};
+
+/* ==================== 2. VFX PARTICULES & AUDIO HUD ==================== */
+const canvas = $('vfx');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function spawnBurst(x, y, count = 35) {
+  const colors = ['#ffffff', '#00f0ff', '#ff7a59', '#ffd23f', '#ff3f8e'];
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      size: 2 + Math.random() * 3.5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1,
+      decay: 0.015 + Math.random() * 0.02
+    });
+  }
+}
+
+(function animateVFX() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = 10; ctx.shadowColor = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  requestAnimationFrame(animateVFX);
+})();
+
+function playHudSound(type = 'msg') {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type === 'win' ? 'triangle' : 'sine';
+    o.frequency.setValueAtTime(type === 'win' ? 520 : (type === 'call' ? 660 : 880), audioCtx.currentTime);
+    if (type === 'win') o.frequency.exponentialRampToValueAtTime(1040, audioCtx.currentTime + 0.25);
+    if (type === 'call') o.frequency.setValueAtTime(990, audioCtx.currentTime + 0.15);
+    g.gain.setValueAtTime(0.09, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.3);
+  } catch (e) {}
+}
+
+/* ==================== 3. SYSTÈME DE NOTIFICATIONS À CHAQUE MESSAGE ==================== */
+function showToast(title, body) {
+  const t = el('div', null, 'toast');
+  const b = el('strong', title);
+  b.style.display = 'block';
+  t.append(b, el('span', body));
+  $('toast-box').append(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 4500);
+}
+
+function updateNotifBtn() {
+  if (!('Notification' in window)) {
+    $('notif').textContent = '🔔 Non supporté';
+    return;
+  }
+  const granted = Notification.permission === 'granted';
+  $('notif').classList.toggle('on', granted);
+  $('notif').textContent = granted ? '🔔 Notifs ON' : '🔔 Activer Notifs';
+}
+updateNotifBtn();
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    unreadCount = 0;
+    document.title = 'Le QG du trio // Accès Privé';
+  }
+});
+
+$('notif').onclick = async () => {
+  if (!('Notification' in window)) return showToast('Navigateur', 'Les notifications système ne sont pas supportées ici.');
+  if (Notification.permission === 'denied') {
+    return showToast('Permission bloquée', 'Clique sur le cadenas à gauche de l’URL pour autoriser les notifications.');
+  }
+  const perm = await Notification.requestPermission();
+  updateNotifBtn();
+  if (perm === 'granted') {
+    sendSystemNotif('Le QG du trio', 'Notifications activées ! Tu recevras une alerte à chaque nouveau message.');
+  }
+};
+
+function sendSystemNotif(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = {
+    body,
+    tag: 'qg-msg-' + Date.now(),
+    renotify: true,
+    vibrate: [200, 100, 200]
+  };
+  if (swReg && swReg.showNotification) {
+    swReg.showNotification(title, opts).catch(() => {});
+  } else {
+    try {
+      const n = new Notification(title, opts);
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (e) {}
+  }
+}
+
+function triggerNotification(sender, text) {
+  playHudSound(text.includes('Appel') ? 'call' : 'msg');
+  showToast(`💬 ${sender}`, text);
+
+  if (document.hidden) {
+    unreadCount++;
+    document.title = `(${unreadCount}) ${sender} — Le QG`;
+  }
+
+  // Envoie systématiquement une vraie notification système à chaque message reçu
+  sendSystemNotif(`${sender} • Le QG du trio`, text);
+}
+
+/* Bouton pour simuler un vrai message reçu d'un autre membre et vérifier les notifs */
+$('test-notif').onclick = () => {
+  const others = ['Tom', 'Mila', 'Helene'].filter(u => u !== me);
+  const fakeSender = others[0] || 'Mila';
+  const fakeMsg = {
+    id: Date.now() + '-sim',
+    n: fakeSender,
+    k: 'msg',
+    t: 'On se capte ce soir au QG ? 🚀',
+    at: Date.now(),
+    r: {}, v: {}, pin: false
+  };
+  msgs.push(fakeMsg);
+  save();
+  render(true);
+  triggerNotification(fakeSender, fakeMsg.t);
+};
+
+/* ==================== 4. MESSAGERIE, SONDAGES & ROUE ==================== */
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function send(k, t, extra = {}) {
+  if (!me) return false;
+  const msg = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    n: me, k, t, at: Date.now(), r: {}, v: {}, pin: false, ...extra
+  };
+  msgs.push(msg);
+  save();
+  playHudSound('msg');
+  render(true);
+  signalSend({ type: 'chat_msg', msg });
+  return true;
+}
+
+function patch(m, data) {
+  Object.assign(m, data);
+  save();
+  render(false);
+  signalSend({ type: 'chat_patch', id: m.id, data });
+}
+
+function chip(label, on, fn) {
+  const b = el('button', label, on ? 'on' : '');
+  b.type = 'button';
+  b.onclick = e => {
+    spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2, 14);
+    fn();
+  };
+  return b;
+}
+
+function render(forceScroll = false) {
+  const L = $('list');
+  const nearBottom = L.scrollHeight - L.scrollTop - L.clientHeight < 100;
+  L.textContent = '';
+
+  const shown = pinsOnly ? msgs.filter(m => m.pin) : msgs;
+  if (!shown.length) {
+    L.append(el('p', pinsOnly ? 'Aucune phrase culte épinglée avec 📌.' : 'Canal sécurisé ouvert pour Tom, Mila et Helene.'));
+    return;
+  }
+
+  shown.forEach(m => {
+    const isSpecial = ['wheel', 'gage', 'poll', 'dispo', 'call'].includes(m.k);
+    const d = el('div', null, 'm' + (m.n === me ? ' me' : '') + (isSpecial ? ' special' : ''));
+    const dateStr = new Date(m.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    d.append(el('small', `${m.n} • ${dateStr}`), el('div', m.t));
+
+    if (m.opts) {
+      const v = m.v || {};
+      const o = el('div', null, 'r');
+      m.opts.forEach((opt, i) => {
+        const voters = Object.keys(v).filter(person => v[person] === i);
+        const label = opt + (voters.length ? ` (${voters.join(', ')})` : '');
+        o.append(chip(label, v[me] === i, () => {
+          const nextV = { ...v };
+          if (nextV[me] === i) delete nextV[me]; else nextV[me] = i;
+          patch(m, { v: nextV });
+        }));
+      });
+      d.append(o);
+    }
+
+    const r = m.r || {};
+    const row = el('div', null, 'r');
+    ['😂', '❤️', '🔥', '💀'].forEach(emoji => {
+      const count = Object.values(r).filter(val => val === emoji).length;
+      row.append(chip(emoji + (count ? ' ' + count : ''), r[me] === emoji, () => {
+        const nextR = { ...r };
+        nextR[me] = nextR[me] === emoji ? '' : emoji;
+        patch(m, { r: nextR });
+      }));
+    });
+    row.append(chip('📌', m.pin, () => patch(m, { pin: !m.pin })));
+    d.append(row);
+    L.append(d);
+  });
+
+  if (forceScroll || nearBottom) L.scrollTop = L.scrollHeight;
+}
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const t = $('txt').value.trim();
+  if (t && send('msg', t)) $('txt').value = '';
+};
+
+$('dispo').onclick = () => send('dispo', '🙋 Qui est dispo ce soir ?', { opts: ['Chaud 🔥', 'Peut-être 🤔', 'Impossible ❌'] });
+
+/* Sondages simplifiés */
+$('poll').onclick = () => { $('poll-modal').hidden = false; $('poll-q').focus(); };
+$('close-poll').onclick = () => $('poll-modal').hidden = true;
+$('add-opt').onclick = () => {
+  const count = document.querySelectorAll('.p-opt').length;
+  if (count >= 5) return;
+  const inp = el('input', null, 'p-opt');
+  inp.maxLength = 50; inp.placeholder = `Choix ${count + 1}`;
+  $('poll-opts').append(inp);
+};
+$('send-poll').onclick = () => {
+  const q = $('poll-q').value.trim();
+  const opts = [...document.querySelectorAll('.p-opt')].map(i => i.value.trim()).filter(Boolean);
+  if (!q || opts.length < 2) return showToast('Sondage incomplet', 'Indique une question et au moins 2 choix.');
+  send('poll', '📊 ' + q, { opts });
+  $('poll-q').value = '';
+  document.querySelectorAll('.p-opt').forEach((inp, idx) => { if (idx > 1) inp.remove(); else inp.value = ''; });
+  $('poll-modal').hidden = true;
+  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 45);
+};
+
+/* Roue fixe Tom / Mila / Helene */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+$('wheel').onclick = () => {
+  const trio = ['Tom', 'Mila', 'Helene'];
+  $('wheel-modal').hidden = false;
+  let ticks = 0;
+  const interval = setInterval(() => {
+    $('roulette-txt').textContent = '⚡ ' + trio[ticks % 3] + ' ⚡';
+    playHudSound('msg');
+    ticks++;
+    if (ticks >= 21) {
+      clearInterval(interval);
+      const winner = pick(trio);
+      $('roulette-txt').textContent = '🏆 ' + winner + ' !';
+      playHudSound('win');
+      spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 65);
+      setTimeout(() => {
+        $('wheel-modal').hidden = true;
+        send('wheel', '🎡 La roue a désigné : ' + winner + ' s’y colle !');
+      }, 1100);
+    }
+  }, 85);
+};
+$('close-wheel').onclick = () => $('wheel-modal').hidden = true;
+
+$('gage').onclick = () => {
+  const gages = [
+    'parle avec un accent pendant 10 minutes',
+    'envoie ta pire photo de galerie',
+    'paie la prochaine tournée',
+    'complimente les deux autres membres du trio',
+    'chante le prochain message en vocal',
+    'choisis le film ce soir… et assume'
+  ];
+  spawnBurst(window.innerWidth / 2, window.innerHeight / 3, 35);
+  send('gage', '🎲 Gage : ' + pick(gages));
+};
+
+$('pins').onclick = () => {
+  pinsOnly = !pinsOnly;
+  $('pins').classList.toggle('on', pinsOnly);
+  render(true);
+};
+
+/* ==================== 5. APPELS WEBRTC NATIFS + MODE TEST ÉCHO SEUL ==================== */
+let ws = null;
+let localStream = null;
+const pcs = {};
+let echoPc1 = null, echoPc2 = null;
+
+function signalSend(payload) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify({ ...payload, from: me, room: ROOM_TOPIC }));
+}
+
+function connectSignaling() {
+  ws = new WebSocket('wss://ws.ifelse.io');
+
+  ws.onopen = () => {
+    signalSend({ type: 'presence' });
+    setInterval(() => signalSend({ type: 'presence' }), 15000);
+  };
+
+  ws.onmessage = async evt => {
+    let d;
+    try { d = JSON.parse(evt.data); } catch (e) { return; }
+    if (!d || d.room !== ROOM_TOPIC || !d.from || d.from === me) return;
+
+    const pill = $('pill-' + d.from);
+    if (pill) {
+      pill.classList.add('active');
+      clearTimeout(pill._t);
+      pill._t = setTimeout(() => pill.classList.remove('active'), 35000);
+    }
+
+    if (d.type === 'presence') {
+      signalSend({ type: 'presence_ack', to: d.from, history: msgs.slice(-40) });
+      return;
+    }
+
+    if (d.type === 'presence_ack' && d.to === me && Array.isArray(d.history)) {
+      const known = new Set(msgs.map(m => m.id));
+      let added = false;
+      d.history.forEach(m => { if (!known.has(m.id)) { msgs.push(m); added = true; } });
+      if (added) { msgs.sort((a, b) => a.at - b.at); save(); render(true); }
+      return;
+    }
+
+    if (d.type === 'chat_msg' && d.msg && !msgs.some(m => m.id === d.msg.id)) {
+      msgs.push(d.msg);
+      save();
+      render(true);
+      triggerNotification(d.msg.n, d.msg.t);
+      return;
+    }
+
+    if (d.type === 'chat_patch') {
+      const target = msgs.find(m => m.id === d.id);
+      if (target) { Object.assign(target, d.data); save(); render(false); }
+      return;
+    }
+
+    if (d.type === 'rtc_hello' && localStream) {
+      const pc = createPeerConnection(d.from);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      signalSend({ type: 'rtc_offer', to: d.from, sdp: offer });
+    }
+
+    if (d.type === 'rtc_offer' && d.to === me) {
+      triggerNotification(d.from, '📞 Appel entrant du QG !');
+      if (!localStream) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          showCallStage('📞 Appel entrant connecté');
+          addVideoTile('moi', localStream, me, true);
+        } catch (e) { return; }
+      }
+      const pc = createPeerConnection(d.from);
+      await pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      signalSend({ type: 'rtc_answer', to: d.from, sdp: answer });
+    }
+
+    if (d.type === 'rtc_answer' && d.to === me && pcs[d.from]) {
+      await pcs[d.from].setRemoteDescription(new RTCSessionDescription(d.sdp));
+    }
+
+    if (d.type === 'rtc_ice' && d.to === me && pcs[d.from] && d.candidate) {
+      try { await pcs[d.from].addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {}
+    }
+
+    if (d.type === 'rtc_bye') closePeer(d.from);
+  };
+
+  ws.onclose = () => setTimeout(connectSignaling, 3000);
+}
+
+function createPeerConnection(remoteUser) {
+  closePeer(remoteUser);
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:google.com' },
+      { urls: 'stun:google.com' }
+    ]
+  });
+  pcs[remoteUser] = pc;
+
+  if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+  pc.onicecandidate = e => {
+    if (e.candidate) signalSend({ type: 'rtc_ice', to: remoteUser, candidate: e.candidate });
+  };
+
+  pc.ontrack = e => {
+    addVideoTile(remoteUser, e.streams[0], remoteUser, false);
+    showCallStage('🟢 En ligne avec le trio');
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) closePeer(remoteUser);
+  };
+
+  return pc;
+}
+
+function closePeer(remoteUser) {
+  if (pcs[remoteUser]) { pcs[remoteUser].close(); delete pcs[remoteUser]; }
+  $('wrap-' + remoteUser)?.remove();
+}
+
+function showCallStage(txt) { $('stage').hidden = false; $('cs').textContent = txt; }
+
+function addVideoTile(id, stream, label, muted = false) {
+  let wrap = $('wrap-' + id);
+  if (!wrap) {
+    wrap = el('div', null, 'vid-wrap');
+    wrap.id = 'wrap-' + id;
+    const v = el('video');
+    v.autoplay = v.playsInline = true;
+    v.muted = muted;
+    wrap.append(v, el('span', label, 'vid-tag'));
+    $('vids').append(wrap);
+  }
+  wrap.querySelector('video').srcObject = stream;
+}
+
+async function startCall(withVideo) {
+  if (!me || localStream) return;
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+    showCallStage(withVideo ? '📹 Appel vidéo prêt (clique sur 🧪 Tester seul pour vérifier le retour)' : '📞 Appel audio prêt (clique sur 🧪 Tester seul pour vérifier le micro)');
+    addVideoTile('moi', localStream, me + ' (Toi)', true);
+    signalSend({ type: 'rtc_hello' });
+    send('call', (withVideo ? '📹' : '📞') + ' Appel lancé ! Cliquez sur Audio ou Vidéo pour rejoindre.');
+  } catch (e) {
+    showCallStage('⚠️ Autorise le micro/caméra dans ton navigateur (nécessite HTTPS ou localhost).');
+  }
+}
+
+/* Mode Test WebRTC Boucle Locale (Écho) pour tester seul */
+$('echo-test').onclick = async () => {
+  if (!localStream) return;
+  if (echoPc1) {
+    echoPc1.close(); echoPc2.close(); echoPc1 = echoPc2 = null;
+    $('wrap-echo')?.remove();
+    $('echo-test').textContent = '🧪 Tester seul (Écho)';
+    showCallStage('Appel en attente des autres membres…');
+    return;
+  }
+
+  showCallStage('⏳ Initialisation de la boucle WebRTC…');
+  echoPc1 = new RTCPeerConnection();
+  echoPc2 = new RTCPeerConnection();
+
+  echoPc1.onicecandidate = e => { if (e.candidate) echoPc2.addIceCandidate(e.candidate); };
+  echoPc2.onicecandidate = e => { if (e.candidate) echoPc1.addIceCandidate(e.candidate); };
+
+  echoPc2.ontrack = e => {
+    addVideoTile('echo', e.streams[0], '🧪 Retour Écho (Flux distant simulé)', false);
+    showCallStage('🟢 Connexion WebRTC OK ! Tu vois/entends ton flux retransmis en direct.');
+    $('echo-test').textContent = '⏹ Arrêter le test Écho';
+  };
+
+  localStream.getTracks().forEach(track => echoPc1.addTrack(track, localStream));
+  const offer = await echoPc1.createOffer();
+  await echoPc1.setLocalDescription(offer);
+  await echoPc2.setRemoteDescription(offer);
+  const answer = await echoPc2.createAnswer();
+  await echoPc2.setLocalDescription(answer);
+  await echoPc1.setRemoteDescription(answer);
+};
+
+function hangUp() {
+  if (echoPc1) { echoPc1.close(); echoPc2.close(); echoPc1 = echoPc2 = null; }
+  $('echo-test').textContent = '🧪 Tester seul (Écho)';
+  if (localStream) {
+    signalSend({ type: 'rtc_bye' });
+    localStream.getTracks().forEach(t => t.stop());
+    localStream = null;
+  }
+  Object.keys(pcs).forEach(closePeer);
+  $('vids').textContent = '';
+  $('stage').hidden = true;
+}
+
+$('audio').onclick = () => startCall(false);
+$('video').onclick = () => startCall(true);
+$('hang').onclick = hangUp;
+$('mic').onclick = () => {
+  const track = localStream?.getAudioTracks()[0];
+  if (track) {
+    track.enabled = !track.enabled;
+    $('mic').textContent = track.enabled ? '🎙️ Couper le micro' : '🔇 Réactiver le micro';
+  }
+};
+window.addEventListener('pagehide', hangUp);
+</script>
+</body>
+</html>
