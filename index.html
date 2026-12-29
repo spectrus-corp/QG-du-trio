@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Le QG du trio // Accès Privé</title>
 <link href="https://googleapis.com" rel="stylesheet">
+<script src="https://ably.com"></script>
 <style>
 :root{
   --ink:#fff;
@@ -87,9 +88,14 @@ h1{
 }
 .pulse-dot{
   width:9px;height:9px;border-radius:50%;
+  background:#ffae00;
+  box-shadow:0 0 10px #ffae00, 0 0 20px #ffae00;
+  display:inline-block;
+  transition:all .3s;
+}
+.pulse-dot.online{
   background:#00ffaa;
   box-shadow:0 0 10px #00ffaa, 0 0 20px #00ffaa;
-  display:inline-block;
   animation:pulse 2s infinite;
 }
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
@@ -117,6 +123,14 @@ button:hover{
 }
 button:active{transform:scale(.95)}
 button.on{background:rgba(255,255,255,.42);border-color:#fff;box-shadow:0 0 15px rgba(255,255,255,.4)}
+button.rec{
+  background:rgba(255,63,142,.65);
+  border-color:#fff;
+  box-shadow:0 0 20px rgba(255,63,142,.8);
+  animation:recPulse 1s infinite;
+}
+@keyframes recPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
 input:focus{outline:none;border-color:#fff;background:rgba(255,255,255,.24);box-shadow:0 0 18px rgba(255,255,255,.25)}
 input::placeholder{color:rgba(255,255,255,.72)}
 .send{background:#fff;color:#1b2a78;font-weight:800;border-color:#fff}
@@ -152,24 +166,46 @@ input::placeholder{color:rgba(255,255,255,.72)}
 .m .r{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .m .r button{padding:3px 10px;font-size:.84rem;background:var(--bg)}
 
-form{display:flex;gap:6px}
+/* Lecteur Message Vocal Stylisé */
+.voice-player{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.3);
+  padding:8px 12px;
+  border-radius:16px;
+  margin-top:4px;
+}
+.voice-bars{display:flex;align-items:center;gap:3px;height:20px}
+.voice-bars span{width:3px;height:8px;background:#fff;border-radius:3px;transition:height .15s}
+.voice-player.playing .voice-bars span{animation:waveBar .6s ease-in-out infinite alternate}
+.voice-player.playing .voice-bars span:nth-child(2){animation-delay:.1s}
+.voice-player.playing .voice-bars span:nth-child(3){animation-delay:.2s}
+.voice-player.playing .voice-bars span:nth-child(4){animation-delay:.3s}
+.voice-player.playing .voice-bars span:nth-child(5){animation-delay:.15s}
+@keyframes waveBar{from{height:5px}to{height:20px}}
+
+form{display:flex;gap:6px;align-items:center}
 #txt{flex:1;min-width:0}
 
 /* Zone Appels WebRTC Maison */
 #stage{
   padding:12px;
   text-align:center;
-  max-height:55%;
+  max-height:58%;
   overflow:auto;
   flex-shrink:0;
-  background:rgba(15,23,66,.62);
+  background:rgba(15,23,66,.65);
   border-bottom:1px solid rgba(255,255,255,.25);
   backdrop-filter:blur(20px);
 }
 #vids{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:8px}
 .vid-wrap{position:relative;width:min(46%,270px);aspect-ratio:4/3;border-radius:18px;overflow:hidden;border:2px solid rgba(255,255,255,.4);box-shadow:0 0 20px rgba(0,229,255,.25);background:#0007}
 .vid-wrap video{width:100%;height:100%;object-fit:cover;display:block}
-.vid-tag{position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:800}
+.vid-tag{position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,.65);padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:800}
+.vu-meter{width:160px;height:6px;background:rgba(255,255,255,.18);border-radius:99px;margin:0 auto 8px;overflow:hidden}
+.vu-fill{height:100%;width:0%;background:#00ffaa;box-shadow:0 0 10px #00ffaa;transition:width .06s}
 .call-controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 
 /* Toast Notification Visuelle interne */
@@ -266,7 +302,7 @@ form{display:flex;gap:6px}
 
 <header>
   <div class="top-bar">
-    <h1><span class="pulse-dot"></span> Le QG du trio</h1>
+    <h1><span class="pulse-dot" id="net-dot" title="Statut serveur Ably"></span> Le QG du trio</h1>
     <div class="online-pills">
       <span class="pill" id="pill-Tom">Tom</span>
       <span class="pill" id="pill-Mila">Mila</span>
@@ -289,6 +325,7 @@ form{display:flex;gap:6px}
 
 <section id="stage" hidden>
   <div id="vids"></div>
+  <div class="vu-meter" title="Niveau micro en direct"><div class="vu-fill" id="vu-fill"></div></div>
   <p id="cs" role="status" style="margin:4px 0 8px;font-weight:800;font-size:.9rem"></p>
   <div class="call-controls">
     <button id="mic">🎙️ Couper le micro</button>
@@ -301,6 +338,7 @@ form{display:flex;gap:6px}
 
 <footer>
   <form id="f">
+    <button type="button" id="voice-btn" title="Envoyer un message vocal">🎤</button>
     <input id="txt" maxlength="500" placeholder="Écris un truc au trio…" aria-label="Message" autocomplete="off">
     <button class="send">Envoyer</button>
   </form>
@@ -337,14 +375,17 @@ form{display:flex;gap:6px}
 <script>
 const $ = id => document.getElementById(id);
 
-/* ==================== CONFIGURATION PRIVÉE DU TRIO ==================== */
+/* ==================== CONFIGURATION PRIVÉE & CLÉ API ABLY ==================== */
+const ABLY_API_KEY = 'QfRShw.BPcYSQ:KXOpRQSXP-gw5YbX0O2CBdcBw13inzXoTwX9A8F5JDY';
+const CHANNEL_NAME = 'qg-du-trio-prive-tom-mila-helene';
+
 const TRIO_USERS = {
   Tom: '4829',
   Mila: '7391',
   Helene: '1564'
 };
-const ROOM_TOPIC = 'qg-trio-prive-tom-mila-helene-9941';
-const STORAGE_KEY = 'qg_trio_msgs_private_v1';
+
+const STORAGE_KEY = 'qg_trio_msgs_ably_v1';
 const AUTH_KEY = 'qg_trio_trusted_device_v1';
 
 let me = '';
@@ -357,9 +398,9 @@ let audioCtx;
 let swReg = null;
 
 try { msgs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { msgs = []; }
-function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs.slice(-150))); } catch (e) {} }
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs.slice(-100))); } catch (e) {} }
 
-/* ==================== SERVICE WORKER INTERNE (POUR NOTIFS FIABLES) ==================== */
+/* ==================== SERVICE WORKER INTERNE ==================== */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const swCode = `
     self.addEventListener('notificationclick', event => {
@@ -394,9 +435,10 @@ function unlockApp(user) {
   $('auth-modal').hidden = true;
   $('logout').textContent = '🔒 ' + me;
   $('pill-' + me)?.classList.add('active');
-  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 50);
+  playSFX('unlock');
+  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 55);
   render(true);
-  connectSignaling();
+  connectAbly();
 }
 
 (async function initAuth() {
@@ -416,6 +458,7 @@ function unlockApp(user) {
 
 document.querySelectorAll('.user-btn').forEach(btn => {
   btn.onclick = () => {
+    playSFX('tap');
     document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     selectedUser = btn.dataset.u;
@@ -427,10 +470,12 @@ document.querySelectorAll('.user-btn').forEach(btn => {
 function tryLogin() {
   const code = $('pin-code').value.trim();
   if (!selectedUser) {
+    playSFX('error');
     $('auth-err').textContent = 'Choisis d’abord Tom, Mila ou Helene.';
     return;
   }
   if (TRIO_USERS[selectedUser] !== code) {
+    playSFX('error');
     $('auth-err').textContent = 'Code incorrect. Accès refusé.';
     $('pin-code').value = '';
     return;
@@ -448,7 +493,110 @@ $('logout').onclick = () => {
   location.reload();
 };
 
-/* ==================== 2. VFX PARTICULES & AUDIO HUD ==================== */
+/* ==================== 2. SYNTHÉTISEUR SFX FUTURISTE AVANCÉ ==================== */
+function getAudioCtx() {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playSFX(type = 'msg') {
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    if (type === 'tap') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(1400, now);
+      o.frequency.exponentialRampToValueAtTime(600, now + 0.045);
+      g.gain.setValueAtTime(0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.05);
+    }
+    else if (type === 'msg') {
+      [780, 1170].forEach((freq, idx) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.05);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.15, now + idx * 0.05 + 0.12);
+        g.gain.setValueAtTime(0.07, now + idx * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.14);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + idx * 0.05); o.stop(now + idx * 0.05 + 0.15);
+      });
+    }
+    else if (type === 'unlock') {
+      [440, 554.37, 659.25, 880].forEach((freq, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1800, now);
+        o.frequency.setValueAtTime(freq, now + i * 0.06);
+        g.gain.setValueAtTime(0.045, now + i * 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+        o.connect(filter).connect(g).connect(ctx.destination);
+        o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.36);
+      });
+    }
+    else if (type === 'tick') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(950, now);
+      o.frequency.exponentialRampToValueAtTime(300, now + 0.03);
+      g.gain.setValueAtTime(0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.04);
+    }
+    else if (type === 'win') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + i * 0.07);
+        g.gain.setValueAtTime(0.09, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.4);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.42);
+      });
+    }
+    else if (type === 'call') {
+      [620, 930, 620, 930].forEach((freq, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + i * 0.14);
+        g.gain.setValueAtTime(0.08, now + i * 0.14);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + i * 0.14); o.stop(now + i * 0.14 + 0.14);
+      });
+    }
+    else if (type === 'rec') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(600, now);
+      o.frequency.linearRampToValueAtTime(900, now + 0.1);
+      g.gain.setValueAtTime(0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.13);
+    }
+    else if (type === 'error') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(160, now);
+      o.frequency.linearRampToValueAtTime(110, now + 0.22);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      o.connect(g).connect(ctx.destination);
+      o.start(now); o.stop(now + 0.25);
+    }
+  } catch (e) {}
+}
+
+/* ==================== 3. VFX PARTICULES ==================== */
 const canvas = $('vfx');
 const ctx = canvas.getContext('2d');
 let particles = [];
@@ -489,23 +637,7 @@ function spawnBurst(x, y, count = 35) {
   requestAnimationFrame(animateVFX);
 })();
 
-function playHudSound(type = 'msg') {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type === 'win' ? 'triangle' : 'sine';
-    o.frequency.setValueAtTime(type === 'win' ? 520 : (type === 'call' ? 660 : 880), audioCtx.currentTime);
-    if (type === 'win') o.frequency.exponentialRampToValueAtTime(1040, audioCtx.currentTime + 0.25);
-    if (type === 'call') o.frequency.setValueAtTime(990, audioCtx.currentTime + 0.15);
-    g.gain.setValueAtTime(0.09, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + 0.3);
-  } catch (e) {}
-}
-
-/* ==================== 3. SYSTÈME DE NOTIFICATIONS À CHAQUE MESSAGE ==================== */
+/* ==================== 4. NOTIFICATIONS SYSTÈME & TOAST ==================== */
 function showToast(title, body) {
   const t = el('div', null, 'toast');
   const b = el('strong', title);
@@ -541,18 +673,14 @@ $('notif').onclick = async () => {
   const perm = await Notification.requestPermission();
   updateNotifBtn();
   if (perm === 'granted') {
+    playSFX('win');
     sendSystemNotif('Le QG du trio', 'Notifications activées ! Tu recevras une alerte à chaque nouveau message.');
   }
 };
 
 function sendSystemNotif(title, body) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opts = {
-    body,
-    tag: 'qg-msg-' + Date.now(),
-    renotify: true,
-    vibrate: [200, 100, 200]
-  };
+  const opts = { body, tag: 'qg-msg-' + Date.now(), renotify: true, vibrate: [200, 100, 200] };
   if (swReg && swReg.showNotification) {
     swReg.showNotification(title, opts).catch(() => {});
   } else {
@@ -564,19 +692,15 @@ function sendSystemNotif(title, body) {
 }
 
 function triggerNotification(sender, text) {
-  playHudSound(text.includes('Appel') ? 'call' : 'msg');
+  playSFX(text.includes('Appel') ? 'call' : 'msg');
   showToast(`💬 ${sender}`, text);
-
   if (document.hidden) {
     unreadCount++;
     document.title = `(${unreadCount}) ${sender} — Le QG`;
   }
-
-  // Envoie systématiquement une vraie notification système à chaque message reçu
   sendSystemNotif(`${sender} • Le QG du trio`, text);
 }
 
-/* Bouton pour simuler un vrai message reçu d'un autre membre et vérifier les notifs */
 $('test-notif').onclick = () => {
   const others = ['Tom', 'Mila', 'Helene'].filter(u => u !== me);
   const fakeSender = others[0] || 'Mila';
@@ -594,7 +718,7 @@ $('test-notif').onclick = () => {
   triggerNotification(fakeSender, fakeMsg.t);
 };
 
-/* ==================== 4. MESSAGERIE, SONDAGES & ROUE ==================== */
+/* ==================== 5. MESSAGERIE, VOCAUX, SONDAGES & ROUE ==================== */
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text != null) e.textContent = text;
@@ -610,9 +734,9 @@ function send(k, t, extra = {}) {
   };
   msgs.push(msg);
   save();
-  playHudSound('msg');
+  playSFX('msg');
   render(true);
-  signalSend({ type: 'chat_msg', msg });
+  ablyPublish('chat_msg', { msg });
   return true;
 }
 
@@ -620,13 +744,14 @@ function patch(m, data) {
   Object.assign(m, data);
   save();
   render(false);
-  signalSend({ type: 'chat_patch', id: m.id, data });
+  ablyPublish('chat_patch', { id: m.id, data });
 }
 
 function chip(label, on, fn) {
   const b = el('button', label, on ? 'on' : '');
   b.type = 'button';
   b.onclick = e => {
+    playSFX('tap');
     spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2, 14);
     fn();
   };
@@ -640,15 +765,48 @@ function render(forceScroll = false) {
 
   const shown = pinsOnly ? msgs.filter(m => m.pin) : msgs;
   if (!shown.length) {
-    L.append(el('p', pinsOnly ? 'Aucune phrase culte épinglée avec 📌.' : 'Canal sécurisé ouvert pour Tom, Mila et Helene.'));
+    L.append(el('p', pinsOnly ? 'Aucune phrase culte épinglée avec 📌.' : 'Canal privé Ably connecté pour Tom, Mila et Helene.'));
     return;
   }
 
   shown.forEach(m => {
-    const isSpecial = ['wheel', 'gage', 'poll', 'dispo', 'call'].includes(m.k);
+    const isSpecial = ['wheel', 'gage', 'poll', 'dispo', 'call', 'voice'].includes(m.k);
     const d = el('div', null, 'm' + (m.n === me ? ' me' : '') + (isSpecial ? ' special' : ''));
     const dateStr = new Date(m.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-    d.append(el('small', `${m.n} • ${dateStr}`), el('div', m.t));
+    d.append(el('small', `${m.n} • ${dateStr}`));
+
+    if (m.k === 'voice' && m.audioData) {
+      const vp = el('div', null, 'voice-player');
+      const playBtn = el('button', '▶️', 'send');
+      playBtn.style.padding = '4px 10px';
+      const bars = el('div', null, 'voice-bars');
+      for (let i = 0; i < 5; i++) bars.append(el('span'));
+      const dur = el('span', m.dur || 'Vocal');
+      dur.style.fontSize = '.82rem';
+      dur.style.fontWeight = '800';
+
+      const audioEl = new Audio(m.audioData);
+      playBtn.onclick = () => {
+        if (audioEl.paused) {
+          audioEl.play();
+          vp.classList.add('playing');
+          playBtn.textContent = '⏸';
+        } else {
+          audioEl.pause();
+          vp.classList.remove('playing');
+          playBtn.textContent = '▶️';
+        }
+      };
+      audioEl.onended = () => {
+        vp.classList.remove('playing');
+        playBtn.textContent = '▶️';
+      };
+
+      vp.append(playBtn, bars, dur);
+      d.append(vp);
+    } else {
+      d.append(el('div', m.t));
+    }
 
     if (m.opts) {
       const v = m.v || {};
@@ -689,12 +847,74 @@ $('f').onsubmit = e => {
   if (t && send('msg', t)) $('txt').value = '';
 };
 
+/* Enregistrement de Messages Vocaux */
+let mediaRecorder = null;
+let audioChunks = [];
+let recTimer = null;
+let recSeconds = 0;
+
+$('voice-btn').onclick = async () => {
+  if (!me) return;
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    return;
+  }
+  try {
+    const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    recSeconds = 0;
+    mediaRecorder = new MediaRecorder(micStream, { audioBitsPerSecond: 32000 });
+
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+
+    mediaRecorder.onstop = () => {
+      clearInterval(recTimer);
+      micStream.getTracks().forEach(t => t.stop());
+      $('voice-btn').classList.remove('rec');
+      $('voice-btn').textContent = '🎤';
+      $('txt').placeholder = 'Écris un truc au trio…';
+
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const mins = Math.floor(recSeconds / 60);
+        const secs = String(recSeconds % 60).padStart(2, '0');
+        send('voice', `🎤 Message vocal (${mins}:${secs})`, {
+          audioData: reader.result,
+          dur: `${mins}:${secs}`
+        });
+        spawnBurst(80, window.innerHeight - 40, 30);
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    mediaRecorder.start();
+    playSFX('rec');
+    $('voice-btn').classList.add('rec');
+    $('voice-btn').textContent = '⏹ 0:00';
+    $('txt').placeholder = 'Enregistrement vocal en cours… Clique ⏹ pour envoyer';
+
+    recTimer = setInterval(() => {
+      recSeconds++;
+      const mins = Math.floor(recSeconds / 60);
+      const secs = String(recSeconds % 60).padStart(2, '0');
+      $('voice-btn').textContent = `⏹ ${mins}:${secs}`;
+      if (recSeconds >= 30) mediaRecorder.stop(); // Limite 30s compressée pour tenir dans la limite Ably (64KB)
+    }, 1000);
+
+  } catch (e) {
+    playSFX('error');
+    showToast('Micro bloqué', 'Autorise l’accès au micro dans ton navigateur pour envoyer un vocal.');
+  }
+};
+
 $('dispo').onclick = () => send('dispo', '🙋 Qui est dispo ce soir ?', { opts: ['Chaud 🔥', 'Peut-être 🤔', 'Impossible ❌'] });
 
 /* Sondages simplifiés */
-$('poll').onclick = () => { $('poll-modal').hidden = false; $('poll-q').focus(); };
-$('close-poll').onclick = () => $('poll-modal').hidden = true;
+$('poll').onclick = () => { playSFX('tap'); $('poll-modal').hidden = false; $('poll-q').focus(); };
+$('close-poll').onclick = () => { playSFX('tap'); $('poll-modal').hidden = true; };
 $('add-opt').onclick = () => {
+  playSFX('tap');
   const count = document.querySelectorAll('.p-opt').length;
   if (count >= 5) return;
   const inp = el('input', null, 'p-opt');
@@ -704,7 +924,7 @@ $('add-opt').onclick = () => {
 $('send-poll').onclick = () => {
   const q = $('poll-q').value.trim();
   const opts = [...document.querySelectorAll('.p-opt')].map(i => i.value.trim()).filter(Boolean);
-  if (!q || opts.length < 2) return showToast('Sondage incomplet', 'Indique une question et au moins 2 choix.');
+  if (!q || opts.length < 2) { playSFX('error'); return showToast('Sondage incomplet', 'Indique une question et au moins 2 choix.'); }
   send('poll', '📊 ' + q, { opts });
   $('poll-q').value = '';
   document.querySelectorAll('.p-opt').forEach((inp, idx) => { if (idx > 1) inp.remove(); else inp.value = ''; });
@@ -721,13 +941,13 @@ $('wheel').onclick = () => {
   let ticks = 0;
   const interval = setInterval(() => {
     $('roulette-txt').textContent = '⚡ ' + trio[ticks % 3] + ' ⚡';
-    playHudSound('msg');
+    playSFX('tick');
     ticks++;
     if (ticks >= 21) {
       clearInterval(interval);
       const winner = pick(trio);
       $('roulette-txt').textContent = '🏆 ' + winner + ' !';
-      playHudSound('win');
+      playSFX('win');
       spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 65);
       setTimeout(() => {
         $('wheel-modal').hidden = true;
@@ -736,7 +956,7 @@ $('wheel').onclick = () => {
     }
   }, 85);
 };
-$('close-wheel').onclick = () => $('wheel-modal').hidden = true;
+$('close-wheel').onclick = () => { playSFX('tap'); $('wheel-modal').hidden = true; };
 
 $('gage').onclick = () => {
   const gages = [
@@ -747,109 +967,152 @@ $('gage').onclick = () => {
     'chante le prochain message en vocal',
     'choisis le film ce soir… et assume'
   ];
+  playSFX('win');
   spawnBurst(window.innerWidth / 2, window.innerHeight / 3, 35);
   send('gage', '🎲 Gage : ' + pick(gages));
 };
 
 $('pins').onclick = () => {
+  playSFX('tap');
   pinsOnly = !pinsOnly;
   $('pins').classList.toggle('on', pinsOnly);
   render(true);
 };
 
-/* ==================== 5. APPELS WEBRTC NATIFS + MODE TEST ÉCHO SEUL ==================== */
-let ws = null;
+/* ==================== 6. CONNEXION TEMPS RÉEL ABLY + APPELS WEBRTC ==================== */
+let ably = null;
+let channel = null;
 let localStream = null;
 const pcs = {};
 let echoPc1 = null, echoPc2 = null;
+let vuInterval = null;
 
-function signalSend(payload) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  ws.send(JSON.stringify({ ...payload, from: me, room: ROOM_TOPIC }));
+function ablyPublish(eventName, payload) {
+  if (!channel) return;
+  channel.publish(eventName, { ...payload, from: me });
 }
 
-function connectSignaling() {
-  ws = new WebSocket('wss://ws.ifelse.io');
+function updatePresenceUI() {
+  if (!channel) return;
+  channel.presence.get((err, members) => {
+    if (err || !members) return;
+    const onlineSet = new Set(members.map(m => m.clientId));
+    onlineSet.add(me);
+    ['Tom', 'Mila', 'Helene'].forEach(u => {
+      $('pill-' + u)?.classList.toggle('active', onlineSet.has(u));
+    });
+  });
+}
 
-  ws.onopen = () => {
-    signalSend({ type: 'presence' });
-    setInterval(() => signalSend({ type: 'presence' }), 15000);
-  };
+function connectAbly() {
+  if (typeof Ably === 'undefined') {
+    showToast('Erreur réseau', 'Impossible de charger Ably. Vérifie ta connexion Internet.');
+    return;
+  }
 
-  ws.onmessage = async evt => {
-    let d;
-    try { d = JSON.parse(evt.data); } catch (e) { return; }
-    if (!d || d.room !== ROOM_TOPIC || !d.from || d.from === me) return;
+  ably = new Ably.Realtime({ key: ABLY_API_KEY, clientId: me });
 
-    const pill = $('pill-' + d.from);
-    if (pill) {
-      pill.classList.add('active');
-      clearTimeout(pill._t);
-      pill._t = setTimeout(() => pill.classList.remove('active'), 35000);
+  ably.connection.on('connected', () => {
+    $('net-dot').classList.add('online');
+  });
+  ably.connection.on('disconnected', () => {
+    $('net-dot').classList.remove('online');
+  });
+
+  channel = ably.channels.get(CHANNEL_NAME);
+
+  // Entrer dans la présence du salon
+  channel.presence.enter();
+  channel.presence.subscribe(['enter', 'leave', 'present'], updatePresenceUI);
+  updatePresenceUI();
+
+  // Récupérer l'historique récent Ably si d'autres ont écrit avant notre arrivée
+  channel.history({ limit: 30 }, (err, resultPage) => {
+    if (err || !resultPage) return;
+    const known = new Set(msgs.map(m => m.id));
+    let added = false;
+    resultPage.items.reverse().forEach(item => {
+      if (item.name === 'chat_msg' && item.data?.msg && !known.has(item.data.msg.id)) {
+        msgs.push(item.data.msg);
+        known.add(item.data.msg.id);
+        added = true;
+      }
+    });
+    if (added) {
+      msgs.sort((a, b) => a.at - b.at);
+      save();
+      render(true);
     }
+  });
 
-    if (d.type === 'presence') {
-      signalSend({ type: 'presence_ack', to: d.from, history: msgs.slice(-40) });
-      return;
-    }
-
-    if (d.type === 'presence_ack' && d.to === me && Array.isArray(d.history)) {
-      const known = new Set(msgs.map(m => m.id));
-      let added = false;
-      d.history.forEach(m => { if (!known.has(m.id)) { msgs.push(m); added = true; } });
-      if (added) { msgs.sort((a, b) => a.at - b.at); save(); render(true); }
-      return;
-    }
-
-    if (d.type === 'chat_msg' && d.msg && !msgs.some(m => m.id === d.msg.id)) {
+  // Écoute des messages et votes en temps réel
+  channel.subscribe('chat_msg', evt => {
+    const d = evt.data;
+    if (!d || d.from === me || !d.msg) return;
+    if (!msgs.some(m => m.id === d.msg.id)) {
       msgs.push(d.msg);
       save();
       render(true);
       triggerNotification(d.msg.n, d.msg.t);
-      return;
     }
+  });
 
-    if (d.type === 'chat_patch') {
-      const target = msgs.find(m => m.id === d.id);
-      if (target) { Object.assign(target, d.data); save(); render(false); }
-      return;
+  channel.subscribe('chat_patch', evt => {
+    const d = evt.data;
+    if (!d || d.from === me) return;
+    const target = msgs.find(m => m.id === d.id);
+    if (target) {
+      Object.assign(target, d.data);
+      save();
+      render(false);
     }
+  });
 
-    if (d.type === 'rtc_hello' && localStream) {
-      const pc = createPeerConnection(d.from);
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      signalSend({ type: 'rtc_offer', to: d.from, sdp: offer });
+  // Écoute des signaux d'appels WebRTC
+  channel.subscribe('rtc_hello', async evt => {
+    const d = evt.data;
+    if (!d || d.from === me || !localStream) return;
+    const pc = createPeerConnection(d.from);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    ablyPublish('rtc_offer', { to: d.from, sdp: offer });
+  });
+
+  channel.subscribe('rtc_offer', async evt => {
+    const d = evt.data;
+    if (!d || d.to !== me) return;
+    triggerNotification(d.from, '📞 Appel entrant du QG !');
+    if (!localStream) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        startVuMeter(localStream);
+        showCallStage('📞 Appel entrant connecté');
+        addVideoTile('moi', localStream, me, true);
+      } catch (e) { return; }
     }
+    const pc = createPeerConnection(d.from);
+    await pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    ablyPublish('rtc_answer', { to: d.from, sdp: answer });
+  });
 
-    if (d.type === 'rtc_offer' && d.to === me) {
-      triggerNotification(d.from, '📞 Appel entrant du QG !');
-      if (!localStream) {
-        try {
-          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          showCallStage('📞 Appel entrant connecté');
-          addVideoTile('moi', localStream, me, true);
-        } catch (e) { return; }
-      }
-      const pc = createPeerConnection(d.from);
-      await pc.setRemoteDescription(new RTCSessionDescription(d.sdp));
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      signalSend({ type: 'rtc_answer', to: d.from, sdp: answer });
-    }
+  channel.subscribe('rtc_answer', async evt => {
+    const d = evt.data;
+    if (!d || d.to !== me || !pcs[d.from]) return;
+    await pcs[d.from].setRemoteDescription(new RTCSessionDescription(d.sdp));
+  });
 
-    if (d.type === 'rtc_answer' && d.to === me && pcs[d.from]) {
-      await pcs[d.from].setRemoteDescription(new RTCSessionDescription(d.sdp));
-    }
+  channel.subscribe('rtc_ice', async evt => {
+    const d = evt.data;
+    if (!d || d.to !== me || !pcs[d.from] || !d.candidate) return;
+    try { await pcs[d.from].addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {}
+  });
 
-    if (d.type === 'rtc_ice' && d.to === me && pcs[d.from] && d.candidate) {
-      try { await pcs[d.from].addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (e) {}
-    }
-
-    if (d.type === 'rtc_bye') closePeer(d.from);
-  };
-
-  ws.onclose = () => setTimeout(connectSignaling, 3000);
+  channel.subscribe('rtc_bye', evt => {
+    const d = evt.data;
+    if (d && d.from !== me) closePeer(d.from);
+  });
 }
 
 function createPeerConnection(remoteUser) {
@@ -865,7 +1128,7 @@ function createPeerConnection(remoteUser) {
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
   pc.onicecandidate = e => {
-    if (e.candidate) signalSend({ type: 'rtc_ice', to: remoteUser, candidate: e.candidate });
+    if (e.candidate) ablyPublish('rtc_ice', { to: remoteUser, candidate: e.candidate });
   };
 
   pc.ontrack = e => {
@@ -893,28 +1156,52 @@ function addVideoTile(id, stream, label, muted = false) {
     wrap = el('div', null, 'vid-wrap');
     wrap.id = 'wrap-' + id;
     const v = el('video');
-    v.autoplay = v.playsInline = true;
+    v.autoplay = true;
+    v.playsInline = true;
     v.muted = muted;
+    v.volume = 1.0;
     wrap.append(v, el('span', label, 'vid-tag'));
     $('vids').append(wrap);
   }
-  wrap.querySelector('video').srcObject = stream;
+  const vid = wrap.querySelector('video');
+  vid.srcObject = stream;
+  vid.muted = muted;
+  vid.play().catch(() => {});
+}
+
+function startVuMeter(stream) {
+  try {
+    const ctx = getAudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    clearInterval(vuInterval);
+    vuInterval = setInterval(() => {
+      analyser.getByteFrequencyData(data);
+      const avg = data.reduce((a, b) => a + b, 0) / data.length;
+      $('vu-fill').style.width = Math.min(100, Math.round(avg * 2.2)) + '%';
+    }, 60);
+  } catch (e) {}
 }
 
 async function startCall(withVideo) {
   if (!me || localStream) return;
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
-    showCallStage(withVideo ? '📹 Appel vidéo prêt (clique sur 🧪 Tester seul pour vérifier le retour)' : '📞 Appel audio prêt (clique sur 🧪 Tester seul pour vérifier le micro)');
+    startVuMeter(localStream);
+    showCallStage(withVideo ? '📹 Appel vidéo prêt (clique sur 🧪 Tester seul pour vérifier le retour)' : '📞 Appel audio prêt (parle pour voir la barre verte bouger ou clique 🧪 Tester seul)');
     addVideoTile('moi', localStream, me + ' (Toi)', true);
-    signalSend({ type: 'rtc_hello' });
+    ablyPublish('rtc_hello', {});
     send('call', (withVideo ? '📹' : '📞') + ' Appel lancé ! Cliquez sur Audio ou Vidéo pour rejoindre.');
   } catch (e) {
+    playSFX('error');
     showCallStage('⚠️ Autorise le micro/caméra dans ton navigateur (nécessite HTTPS ou localhost).');
   }
 }
 
-/* Mode Test WebRTC Boucle Locale (Écho) pour tester seul */
+/* Mode Test WebRTC Boucle Locale (Écho) */
 $('echo-test').onclick = async () => {
   if (!localStream) return;
   if (echoPc1) {
@@ -925,6 +1212,7 @@ $('echo-test').onclick = async () => {
     return;
   }
 
+  playSFX('tap');
   showCallStage('⏳ Initialisation de la boucle WebRTC…');
   echoPc1 = new RTCPeerConnection();
   echoPc2 = new RTCPeerConnection();
@@ -933,8 +1221,23 @@ $('echo-test').onclick = async () => {
   echoPc2.onicecandidate = e => { if (e.candidate) echoPc1.addIceCandidate(e.candidate); };
 
   echoPc2.ontrack = e => {
-    addVideoTile('echo', e.streams[0], '🧪 Retour Écho (Flux distant simulé)', false);
-    showCallStage('🟢 Connexion WebRTC OK ! Tu vois/entends ton flux retransmis en direct.');
+    const remoteStream = e.streams[0] || new MediaStream([e.track]);
+    addVideoTile('echo', remoteStream, '🧪 Retour Écho (Tu t’entends ici)', false);
+
+    let echoAudio = $('echo-audio-el');
+    if (!echoAudio) {
+      echoAudio = document.createElement('audio');
+      echoAudio.id = 'echo-audio-el';
+      echoAudio.autoplay = true;
+      document.body.appendChild(echoAudio);
+    }
+    echoAudio.srcObject = remoteStream;
+    echoAudio.muted = false;
+    echoAudio.volume = 1.0;
+    echoAudio.play().catch(() => {});
+
+    playSFX('win');
+    showCallStage('🟢 Connexion WebRTC OK ! Parle maintenant : tu t’entends en direct (mets un casque pour éviter le larsen).');
     $('echo-test').textContent = '⏹ Arrêter le test Écho';
   };
 
@@ -948,10 +1251,13 @@ $('echo-test').onclick = async () => {
 };
 
 function hangUp() {
+  clearInterval(vuInterval);
+  $('vu-fill').style.width = '0%';
+  $('echo-audio-el')?.remove();
   if (echoPc1) { echoPc1.close(); echoPc2.close(); echoPc1 = echoPc2 = null; }
   $('echo-test').textContent = '🧪 Tester seul (Écho)';
   if (localStream) {
-    signalSend({ type: 'rtc_bye' });
+    ablyPublish('rtc_bye', {});
     localStream.getTracks().forEach(t => t.stop());
     localStream = null;
   }
@@ -962,15 +1268,19 @@ function hangUp() {
 
 $('audio').onclick = () => startCall(false);
 $('video').onclick = () => startCall(true);
-$('hang').onclick = hangUp;
+$('hang').onclick = () => { playSFX('tap'); hangUp(); };
 $('mic').onclick = () => {
+  playSFX('tap');
   const track = localStream?.getAudioTracks()[0];
   if (track) {
     track.enabled = !track.enabled;
     $('mic').textContent = track.enabled ? '🎙️ Couper le micro' : '🔇 Réactiver le micro';
   }
 };
-window.addEventListener('pagehide', hangUp);
+window.addEventListener('pagehide', () => {
+  hangUp();
+  if (channel) channel.presence.leave();
+});
 </script>
 </body>
 </html>
